@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EAGLE CO. — Apparel Business Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for clean retail aesthetic */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col items-center justify-center p-6">
+    <div class="w-16 h-16 rounded-2xl bg-white text-slate-950 flex items-center justify-center mb-4 shadow-xl">
+      <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+    <h1 class="text-2xl font-extrabold tracking-widest uppercase">EAGLE CO.</h1>
+    <p class="text-slate-400 text-sm mt-2">Initializing workspace & security...</p>
+    <div class="mt-6 w-48 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div class="h-full bg-white rounded-full animate-pulse w-2/3"></div>
+    </div>
+  </div>
+
+  <!-- Auth / Login Screen -->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 p-8 text-center text-white">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white text-slate-950 flex items-center justify-center mb-4 shadow-md">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-widest uppercase">EAGLE CO.</h1>
+        <p class="text-slate-400 text-xs uppercase tracking-wider mt-1">Authorized Admin Portal</p>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-6">
+          <button type="button" id="tab-signin" onclick="switchAuthMode('signin')" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Admin Sign In</button>
+          <button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition">Register Admin</button>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Admin Email Address</label>
+            <input type="email" id="auth-email" required placeholder="admin@eagleco.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+          </div>
+          <p id="auth-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></p>
+          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-md transition text-sm">
+            Sign In to Dashboard
+          </button>
+        </form>
+
+        <div class="relative my-6">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">Or continue with</span></div>
+        </div>
+
+        <button type="button" id="google-signin-btn" class="w-full py-3 px-4 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl border border-slate-300 shadow-sm transition text-sm flex items-center justify-center gap-3">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          Sign in with Google
+        </button>
+
+        <p class="mt-6 text-center text-xs text-slate-400">
+          Access is strictly restricted to pre-approved <strong class="text-slate-600">EAGLE CO.</strong> admin emails.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unauthorized Access Screen -->
+  <div id="unauthorized-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 text-center border border-slate-200">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+        <i data-lucide="shield-alert" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900">Access Restricted</h2>
+      <p class="text-sm text-slate-600 mt-2">
+        Your email (<span id="unauth-email-display" class="font-semibold text-slate-900"></span>) is not on the authorized admin list for <strong>EAGLE CO.</strong>
+      </p>
+      <p class="text-xs text-slate-400 mt-3">
+        Ask the primary business owner to add your email address in <strong>Admin Settings</strong>, then try again.
+      </p>
+      <button onclick="handleSignOut()" class="mt-6 w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition">
+        Sign Out & Switch Account
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen pb-20 lg:pb-0">
+    
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-slate-950 text-white border-r border-slate-800 z-30">
+      <div class="p-6 flex items-center gap-3 border-b border-slate-800/80">
+        <div class="w-10 h-10 rounded-xl bg-white text-slate-950 flex items-center justify-center font-black shadow">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold tracking-widest text-base block leading-none">EAGLE CO.</span>
+          <span class="text-[11px] text-slate-400 tracking-wider uppercase mt-1 block">Apparel ERP</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto" id="desktop-nav">
+        <button data-tab="dashboard" onclick="navigateTo('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition bg-white text-slate-950 shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button data-tab="orders" onclick="navigateTo('orders')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i> Orders & Sales
+        </button>
+        <button data-tab="inventory" onclick="navigateTo('inventory')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
+          <i data-lucide="shirt" class="w-4 h-4"></i> Stocks & Inventory
+        </button>
+        <button data-tab="finance" onclick="navigateTo('finance')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i> Income & Expenses
+        </button>
+        <button data-tab="customers" onclick="navigateTo('customers')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
+          <i data-lucide="users" class="w-4 h-4"></i> Customers
+        </button>
+        <button data-tab="settings" onclick="navigateTo('settings')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Admin Settings
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800/80 bg-slate-900/50">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold uppercase text-white" id="sidebar-avatar">A</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold text-white truncate" id="sidebar-user-email">admin@eagleco.com</p>
+            <p class="text-[11px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active Admin</p>
+          </div>
+        </div>
+        <button onclick="handleSignOut()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <!-- Top Mobile / Tablet Header -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-slate-950 text-white flex items-center justify-center font-bold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">EAGLE CO. Retail & Clothing Operations</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="openOrderModal()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Sale</span>
+          </button>
+          <button onclick="handleSignOut()" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100" title="Sign Out">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Tab Views -->
+      <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="space-y-6 fade-in">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Revenue (Income)</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-income" class="text-2xl font-extrabold text-slate-900 mt-3">Rs. 0.00</p>
+              <p class="text-xs text-slate-400 mt-1">All recorded sales & income</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Expenses</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="trending-down" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-expenses" class="text-2xl font-extrabold text-slate-900 mt-3">Rs. 0.00</p>
+              <p class="text-xs text-slate-400 mt-1">Stock, marketing, rent & operations</p>
+            </div>
+
+            <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-md">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Net Profit</span>
+                <div class="w-9 h-9 rounded-xl bg-white/10 text-white flex items-center justify-center"><i data-lucide="dollar-sign" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-profit" class="text-2xl font-extrabold text-white mt-3">Rs. 0.00</p>
+              <p class="text-xs text-slate-400 mt-1">Income minus total expenses</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Orders</span>
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-orders" class="text-2xl font-extrabold text-slate-900 mt-3">0</p>
+              <p id="kpi-pending-orders" class="text-xs text-amber-600 font-medium mt-1">0 pending fulfillment</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Low Stock Alerts</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-low-stock" class="text-2xl font-extrabold text-slate-900 mt-3">0</p>
+              <p class="text-xs text-slate-400 mt-1">Items below 5 units in stock</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Customers</span>
+                <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+              </div>
+              <p id="kpi-customers" class="text-2xl font-extrabold text-slate-900 mt-3">0</p>
+              <p class="text-xs text-slate-400 mt-1">Registered buyer profiles</p>
+            </div>
+          </div>
+
+          <!-- Visual Summary & Recent Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <!-- Cashflow Visual Comparison -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Cashflow Overview</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Income vs. Expenses ratio</p>
+
+                <div class="mt-6 space-y-5">
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1.5">
+                      <span class="text-emerald-700">Total Income</span>
+                      <span id="bar-income-label" class="text-slate-900">Rs. 0</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div id="bar-income-fill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1.5">
+                      <span class="text-rose-700">Total Expenses</span>
+                      <span id="bar-expense-label" class="text-slate-900">Rs. 0</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div id="bar-expense-fill" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-8 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3">
+                <button onclick="openProductModal()" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-left transition border border-slate-200/60">
+                  <span class="text-xs font-bold text-slate-900 block">+ Add Stock</span>
+                  <span class="text-[11px] text-slate-500">New clothing SKU</span>
+                </button>
+                <button onclick="openFinanceModal('expense')" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-left transition border border-slate-200/60">
+                  <span class="text-xs font-bold text-slate-900 block">+ Log Expense</span>
+                  <span class="text-[11px] text-slate-500">Record business cost</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Recent Orders Table -->
+            <div class="lg:col-span-3 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Recent Orders</h3>
+                  <p class="text-xs text-slate-500">Latest customer purchases</p>
+                </div>
+                <button onclick="navigateTo('orders')" class="text-xs font-semibold text-slate-900 hover:underline">View All &rarr;</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase text-slate-400">
+                      <th class="py-2.5">Order</th>
+                      <th class="py-2.5">Customer</th>
+                      <th class="py-2.5">Total</th>
+                      <th class="py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-orders" class="divide-y divide-slate-100 text-sm">
+                    <tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">No orders recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ORDERS & SALES VIEW -->
+        <section id="view-orders" class="hidden space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                <input type="text" id="order-search" oninput="renderOrders()" placeholder="Search by order ID or customer name..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <select id="order-status-filter" onchange="renderOrders()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Processing">Processing</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+            <button onclick="openOrderModal()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Create Order
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Order # & Date</th>
+                    <th class="py-3.5 px-4">Customer</th>
+                    <th class="py-3.5 px-4">Items</th>
+                    <th class="py-3.5 px-4">Total</th>
+                    <th class="py-3.5 px-4">Payment</th>
+                    <th class="py-3.5 px-4">Order Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. INVENTORY / STOCKS VIEW -->
+        <section id="view-inventory" class="hidden space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                <input type="text" id="inventory-search" oninput="renderInventory()" placeholder="Search item name, SKU, or color..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <select id="inventory-category-filter" onchange="renderInventory()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="ALL">All Categories</option>
+                <option value="T-Shirts">T-Shirts</option>
+                <option value="Hoodies">Hoodies</option>
+                <option value="Shirts">Shirts</option>
+                <option value="Pants">Pants</option>
+                <option value="Shorts">Shorts</option>
+                <option value="Jackets">Jackets</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+            <button onclick="openProductModal()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Clothing Item
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Item & SKU</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4">Size / Color</th>
+                    <th class="py-3.5 px-4">Cost / Selling</th>
+                    <th class="py-3.5 px-4">In Stock</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. FINANCE (PAYMENTS, INCOME & EXPENSES) VIEW -->
+        <section id="view-finance" class="hidden space-y-6 fade-in">
+          <!-- Summary Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <span class="text-xs font-semibold uppercase text-emerald-600">Total Income</span>
+              <p id="fin-total-income" class="text-2xl font-extrabold text-slate-900 mt-1">Rs. 0.00</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <span class="text-xs font-semibold uppercase text-rose-600">Total Expenses</span>
+              <p id="fin-total-expense" class="text-2xl font-extrabold text-slate-900 mt-1">Rs. 0.00</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <span class="text-xs font-semibold uppercase text-slate-500">Net Balance</span>
+              <p id="fin-net-balance" class="text-2xl font-extrabold text-slate-900 mt-1">Rs. 0.00</p>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-wrap gap-2">
+              <select id="finance-type-filter" onchange="renderFinance()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="ALL">All Transactions</option>
+                <option value="income">Income Only</option>
+                <option value="expense">Expenses Only</option>
+              </select>
+              <input type="text" id="finance-search" oninput="renderFinance()" placeholder="Search description or category..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openFinanceModal('income')" class="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Income
+              </button>
+              <button onclick="openFinanceModal('expense')" class="flex-1 sm:flex-initial px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="minus-circle" class="w-4 h-4"></i> Add Expense
+              </button>
+            </div>
+          </div>
+
+          <!-- Ledger Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4">Type</th>
+                    <th class="py-3.5 px-4">Category & Note</th>
+                    <th class="py-3.5 px-4">Method & Status</th>
+                    <th class="py-3.5 px-4 text-right">Amount</th>
+                    <th class="py-3.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="finance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. CUSTOMERS (CRM) VIEW -->
+        <section id="view-customers" class="hidden space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="customer-search" oninput="renderCustomers()" placeholder="Search customer name, phone, or email..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <button onclick="openCustomerModal()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add Customer
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="customers-grid"></div>
+        </section>
+
+        <!-- 6. ADMIN SETTINGS VIEW -->
+        <section id="view-settings" class="hidden space-y-6 fade-in max-w-3xl">
+          <!-- Authorized Admin Emails -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Authorized Admin Emails</h3>
+                <p class="text-xs text-slate-500 mt-1">Only people with an email address listed below can sign in to manage <strong>EAGLE CO.</strong></p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Security</span>
+            </div>
+
+            <form id="add-admin-form" class="mt-5 flex flex-col sm:flex-row gap-2.5">
+              <input type="email" id="new-admin-email" required placeholder="partner@eagleco.com" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <button type="submit" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition">
+                Authorize Email
+              </button>
+            </form>
+
+            <div class="mt-5 divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden" id="admin-emails-list"></div>
+          </div>
+
+          <!-- Currency & Brand Preferences -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900">Store & Currency Preferences</h3>
+            <p class="text-xs text-slate-500 mt-1">Customize currency symbol displayed across orders, inventory, and reports.</p>
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <select id="currency-selector" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="Rs. ">Sri Lankan Rupee (Rs. )</option>
+                <option value="$">US Dollar ($)</option>
+                <option value="€">Euro (€)</option>
+                <option value="£">British Pound (£)</option>
+                <option value="₹">Indian Rupee (₹)</option>
+              </select>
+              <button onclick="saveCurrencySetting()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition">
+                Save Currency
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center py-2 px-1 shadow-lg">
+      <button data-tab="dashboard" onclick="navigateTo('dashboard')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-950 font-semibold text-[10px]">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i> Home
+      </button>
+      <button data-tab="orders" onclick="navigateTo('orders')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]">
+        <i data-lucide="shopping-bag" class="w-5 h-5 mb-0.5"></i> Orders
+      </button>
+      <button data-tab="inventory" onclick="navigateTo('inventory')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]">
+        <i data-lucide="shirt" class="w-5 h-5 mb-0.5"></i> Stocks
+      </button>
+      <button data-tab="finance" onclick="navigateTo('finance')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]">
+        <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i> Finance
+      </button>
+      <button data-tab="customers" onclick="navigateTo('customers')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]">
+        <i data-lucide="users" class="w-5 h-5 mb-0.5"></i> Clients
+      </button>
+      <button data-tab="settings" onclick="navigateTo('settings')" class="mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]">
+        <i data-lucide="shield-check" class="w-5 h-5 mb-0.5"></i> Admin
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal 1: Add/Edit Clothing Stock Item -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <h3 id="product-modal-title" class="text-lg font-bold text-slate-900">Add Clothing Item</h3>
+        <button onclick="closeModal('product-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="product-form" class="mt-5 space-y-4">
+        <input type="hidden" id="prod-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
+            <input type="text" id="prod-name" required placeholder="e.g. Oversized Eagle Tee" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">SKU / Code *</label>
+            <input type="text" id="prod-sku" required placeholder="e.g. EGL-TS-01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="T-Shirts">T-Shirts</option>
+              <option value="Hoodies">Hoodies</option>
+              <option value="Shirts">Shirts</option>
+              <option value="Pants">Pants</option>
+              <option value="Shorts">Shorts</option>
+              <option value="Jackets">Jackets</option>
+              <option value="Accessories">Accessories</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Size</label>
+            <select id="prod-size" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="XS">XS</option>
+              <option value="S">S</option>
+              <option value="M" selected>M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+              <option value="XXL">XXL</option>
+              <option value="Free Size">Free Size</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Color</label>
+            <input type="text" id="prod-color" placeholder="e.g. Jet Black" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cost Price *</label>
+            <input type="number" step="0.01" min="0" id="prod-cost" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Selling Price *</label>
+            <input type="number" step="0.01" min="0" id="prod-price" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Quantity *</label>
+            <input type="number" min="0" id="prod-qty" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Create New Order / POS -->
+  <div id="order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-900">Record New Order / Sale</h3>
+        <button onclick="closeModal('order-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="order-form" class="mt-5 space-y-4">
+        <!-- Customer Selection or Quick Add -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Customer Details</label>
+            <button type="button" id="toggle-quick-customer" onclick="toggleQuickCustomer()" class="text-xs font-semibold text-slate-900 underline">+ Quick New Customer</button>
+          </div>
+
+          <div id="existing-customer-select-wrap">
+            <select id="order-customer-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">Walk-in Customer (No profile)</option>
+            </select>
+          </div>
+
+          <div id="quick-customer-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="quick-cust-name" placeholder="Customer Full Name *" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            <input type="text" id="quick-cust-phone" placeholder="Phone Number" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+          </div>
+        </div>
+
+        <!-- Line Items Builder -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Select Clothing Items</label>
+            <button type="button" onclick="addOrderLineRow()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-800">+ Add Item</button>
+          </div>
+          <div id="order-items-container" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Totals & Payment Options -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Discount Amount</label>
+            <input type="number" step="0.01" min="0" value="0" id="order-discount" oninput="recalculateOrderTotal()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Order Status</label>
+            <select id="order-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Delivered">Delivered (Completed)</option>
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="Shipped">Shipped</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+            <select id="order-payment-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Paid">Paid (Log Income)</option>
+              <option value="Unpaid">Unpaid / COD</option>
+              <option value="Partial">Partial Payment</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method</label>
+            <select id="order-payment-method" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+              <option value="Mobile Wallet">Mobile Wallet</option>
+            </select>
+          </div>
+          <div class="bg-slate-900 text-white rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Grand Total</span>
+            <span id="order-grand-total" class="text-lg font-extrabold">Rs. 0.00</span>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('order-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Complete Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Income / Expense Entry -->
+  <div id="finance-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <h3 id="finance-modal-title" class="text-lg font-bold text-slate-900">Record Transaction</h3>
+        <button onclick="closeModal('finance-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="finance-form" class="mt-5 space-y-4">
+        <input type="hidden" id="fin-type" value="expense" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount *</label>
+            <input type="number" step="0.01" min="0.01" id="fin-amount" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+            <input type="date" id="fin-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+          <select id="fin-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method</label>
+            <select id="fin-method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+              <option value="Mobile Wallet">Mobile Wallet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+            <select id="fin-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Unpaid">Unpaid</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Description / Notes *</label>
+          <input type="text" id="fin-note" required placeholder="e.g. Cotton fabric bulk purchase" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('finance-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="fin-submit-btn" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Add / Edit Customer -->
+  <div id="customer-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <h3 id="customer-modal-title" class="text-lg font-bold text-slate-900">Add Customer</h3>
+        <button onclick="closeModal('customer-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="customer-form" class="mt-5 space-y-4">
+        <input type="hidden" id="cust-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+          <input type="text" id="cust-name" required placeholder="e.g. Kasun Perera" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+            <input type="tel" id="cust-phone" required placeholder="+94 77 123 4567" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+            <input type="email" id="cust-email" placeholder="customer@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Shipping Address</label>
+          <textarea id="cust-address" rows="2" placeholder="Street address, city..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notes / Size Preferences</label>
+          <input type="text" id="cust-notes" placeholder="e.g. Prefers Large hoodies" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('customer-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog (Replaces browser confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h4 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Deletion</h4>
+      <p id="confirm-message" class="text-xs text-slate-500 mt-1.5">Are you sure you want to remove this record? This action cannot be undone.</p>
+      <div class="mt-5 grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('confirm-modal')" class="py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirm-yes-btn" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & Application Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+      signInWithCustomToken,
+      signInAnonymously
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDoc,
+      getDocs,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Environment Firebase Configuration
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'eagle-co-apparel-erp';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : { apiKey: "demo-key", authDomain: "demo.firebaseapp.com", projectId: "demo-project" };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Application State
+    const state = {
+      user: null,
+      authMode: 'signin',
+      currency: 'Rs. ',
+      admins: [],       // Array of { id, email, role }
+      products: [],     // Clothing inventory
+      orders: [],       // Customer orders
+      finance: [],      // Income & expenses
+      customers: [],    // CRM directory
+      quickCustomerOpen: false,
+      unsubscribers: []
+    };
+
+    // Strict Firestore Public Collection Helper (Rule 1)
+    const getColRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const getDocRef = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+
+    // Format Currency Helper
+    window.formatMoney = (amount) => {
+      const num = Number(amount || 0);
+      return `${state.currency}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    // Toast Notification Helper
+    window.showToast = (message, type = 'success') => {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-900 text-white border-rose-700'
+        : 'bg-slate-900 text-white border-slate-700';
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center justify-between gap-3 fade-in ${colors}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    };
+
+    // Modal Controls
+    window.openModal = (id) => {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    };
+    window.closeModal = (id) => {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    // Custom Confirm Modal
+    window.askConfirm = (title, message, onConfirm) => {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-yes-btn');
+      btn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      openModal('confirm-modal');
+    };
+
+    // ================= AUTHENTICATION & ADMIN ACCESS CONTROL =================
+
+    window.switchAuthMode = (mode) => {
+      state.authMode = mode;
+      const signinBtn = document.getElementById('tab-signin');
+      const signupBtn = document.getElementById('tab-signup');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      document.getElementById('auth-error').classList.add('hidden');
+
+      if (mode === 'signin') {
+        signinBtn.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        signupBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition';
+        submitBtn.textContent = 'Sign In to Dashboard';
+      } else {
+        signupBtn.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        signinBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition';
+        submitBtn.textContent = 'Create Admin Account';
+      }
+    };
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      try {
+        if (state.authMode === 'signin') {
+          await signInWithEmailAndPassword(auth, email, password);
+        } else {
+          await createUserWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        errEl.textContent = err.message.replace('Firebase:', '').trim();
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('google-signin-btn').addEventListener('click', async () => {
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        errEl.textContent = err.message.replace('Firebase:', '').trim();
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    window.handleSignOut = async () => {
+      state.unsubscribers.forEach(unsub => unsub());
+      state.unsubscribers = [];
+      await signOut(auth);
+      showScreen('auth-screen');
+    };
+
+    function showScreen(screenId) {
+      ['loading-screen', 'auth-screen', 'unauthorized-screen', 'app-shell'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Verify if logged-in user is in the authorized admins list (or initialize first super-admin)
+    async function verifyAdminAndBoot(user) {
+      if (!user) {
+        showScreen('auth-screen');
+        return;
+      }
+
+      try {
+        const adminsSnap = await getDocs(getColRef('admins'));
+        const existingAdmins = [];
+        adminsSnap.forEach(d => existingAdmins.push({ id: d.id, ...d.data() }));
+
+        const userEmail = (user.email || '').toLowerCase();
+
+        // Initial setup: if no admins exist yet, make this first authenticated user the Primary Super-Admin
+        if (existingAdmins.length === 0) {
+          const primaryEmail = userEmail || `admin-${user.uid.slice(0, 6)}@eagleco.com`;
+          await setDoc(getDocRef('admins', primaryEmail), {
+            email: primaryEmail,
+            role: 'Super Admin',
+            addedAt: new Date().toISOString()
+          });
+          showToast('Welcome! You are registered as Primary Super-Admin.');
+        } else if (userEmail) {
+          const isAllowed = existingAdmins.some(a => (a.email || '').toLowerCase() === userEmail);
+          if (!isAllowed) {
+            document.getElementById('unauth-email-display').textContent = userEmail;
+            showScreen('unauthorized-screen');
+            return;
+          }
+        }
+
+        // Authorized! Set UI user info and start real-time Firestore listeners
+        state.user = user;
+        const displayEmail = userEmail || 'Super Admin';
+        document.getElementById('sidebar-user-email').textContent = displayEmail;
+        document.getElementById('sidebar-avatar').textContent = displayEmail.charAt(0).toUpperCase();
+
+        startRealtimeListeners();
+        showScreen('app-shell');
+      } catch (error) {
+        console.error('Admin verification error:', error);
+        showToast('Error checking admin permissions.', 'error');
+        showScreen('auth-screen');
+      }
+    }
+
+    // Initialize Auth Listener (Rule 3: handle custom token if provided, else standard auth state)
+    (async function initAuth() {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        }
+      } catch (e) {
+        console.warn('Custom token sign-in skipped:', e);
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          verifyAdminAndBoot(user);
+        } else {
+          showScreen('auth-screen');
+        }
+      });
+    })();
+
+    // ================= REAL-TIME FIRESTORE SYNC =================
+
+    function startRealtimeListeners() {
+      if (!state.user) return;
+      state.unsubscribers.forEach(u => u());
+      state.unsubscribers = [];
+
+      // 1. Admins Listener
+      state.unsubscribers.push(
+        onSnapshot(getColRef('admins'), (snap) => {
+          state.admins = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAdminSettings();
+        }, (err) => console.error('Admins sync error:', err))
+      );
+
+      // 2. Settings Listener
+      state.unsubscribers.push(
+        onSnapshot(getDocRef('settings', 'general'), (snap) => {
+          if (snap.exists() && snap.data().currency) {
+            state.currency = snap.data().currency;
+            document.getElementById('currency-selector').value = state.currency;
+            refreshAllViews();
+          }
+        }, (err) => console.error('Settings sync error:', err))
+      );
+
+      // 3. Products / Inventory Listener
+      state.unsubscribers.push(
+        onSnapshot(getColRef('products'), (snap) => {
+          state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.products.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          refreshAllViews();
+        }, (err) => console.error('Products sync error:', err))
+      );
+
+      // 4. Orders Listener
+      state.unsubscribers.push(
+        onSnapshot(getColRef('orders'), (snap) => {
+          state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.orders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+          refreshAllViews();
+        }, (err) => console.error('Orders sync error:', err))
+      );
+
+      // 5. Finance (Income & Expenses) Listener
+      state.unsubscribers.push(
+        onSnapshot(getColRef('finance'), (snap) => {
+          state.finance = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.finance.sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
+          refreshAllViews();
+        }, (err) => console.error('Finance sync error:', err))
+      );
+
+      // 6. Customers Listener
+      state.unsubscribers.push(
+        onSnapshot(getColRef('customers'), (snap) => {
+          state.customers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.customers.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          refreshAllViews();
+        }, (err) => console.error('Customers sync error:', err))
+      );
+    }
+
+    function refreshAllViews() {
+      renderDashboard();
+      renderOrders();
+      renderInventory();
+      renderFinance();
+      renderCustomers();
+      lucide.createIcons();
+    }
+
+    // ================= NAVIGATION =================
+
+    const pageTitles = {
+      dashboard: 'Dashboard Overview',
+      orders: 'Orders & Sales Management',
+      inventory: 'Stocks & Clothing Inventory',
+      finance: 'Payments, Income & Expenses',
+      customers: 'Customer Directory (CRM)',
+      settings: 'Admin Access & Store Settings'
+    };
+
+    window.navigateTo = (tab) => {
+      document.getElementById('page-title').textContent = pageTitles[tab] || 'Dashboard';
+
+      // Toggle views
+      ['dashboard', 'orders', 'inventory', 'finance', 'customers', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      // Update Desktop Sidebar Active Styles
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-white text-slate-950 shadow-sm';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition';
+        }
+      });
+
+      // Update Mobile Bottom Nav Active Styles
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.className = 'mobile-nav-btn flex flex-col items-center p-1.5 text-slate-950 font-bold text-[10px]';
+        } else {
+          btn.className = 'mobile-nav-btn flex flex-col items-center p-1.5 text-slate-400 text-[10px]';
+        }
+      });
+
+      lucide.createIcons();
+    };
+
+    // ================= 1. DASHBOARD RENDERING =================
+
+    function renderDashboard() {
+      const totalIncome = state.finance
+        .filter(f => f.type === 'income')
+        .reduce((sum, f) => sum + Number(f.amount || 0), 0);
+
+      const totalExpenses = state.finance
+        .filter(f => f.type === 'expense')
+        .reduce((sum, f) => sum + Number(f.amount || 0), 0);
+
+      const netProfit = totalIncome - totalExpenses;
+      const pendingOrders = state.orders.filter(o => o.status === 'Pending' || o.status === 'Processing').length;
+      const lowStockCount = state.products.filter(p => Number(p.qty || 0) < 5).length;
+
+      document.getElementById('kpi-income').textContent = formatMoney(totalIncome);
+      document.getElementById('kpi-expenses').textContent = formatMoney(totalExpenses);
+      document.getElementById('kpi-profit').textContent = formatMoney(netProfit);
+      document.getElementById('kpi-orders').textContent = state.orders.length;
+      document.getElementById('kpi-pending-orders').textContent = `${pendingOrders} pending fulfillment`;
+      document.getElementById('kpi-low-stock').textContent = lowStockCount;
+      document.getElementById('kpi-customers').textContent = state.customers.length;
+
+      // Cashflow Visual Bars
+      const maxVal = Math.max(totalIncome, totalExpenses, 1);
+      document.getElementById('bar-income-label').textContent = formatMoney(totalIncome);
+      document.getElementById('bar-expense-label').textContent = formatMoney(totalExpenses);
+      document.getElementById('bar-income-fill').style.width = `${Math.round((totalIncome / maxVal) * 100)}%`;
+      document.getElementById('bar-expense-fill').style.width = `${Math.round((totalExpenses / maxVal) * 100)}%`;
+
+      // Recent Orders Table (Top 5)
+      const tbody = document.getElementById('dashboard-recent-orders');
+      const recent = state.orders.slice(0, 5);
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">No orders recorded yet. Click "+ New Sale" to start.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = recent.map(o => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-3 font-semibold text-slate-900">#${o.orderNumber || o.id.slice(0, 5).toUpperCase()}</td>
+          <td class="py-3 text-slate-600">${escapeHtml(o.customerName || 'Walk-in Customer')}</td>
+          <td class="py-3 font-bold text-slate-900">${formatMoney(o.total)}</td>
+          <td class="py-3">${getStatusBadge(o.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ================= 2. INVENTORY / STOCKS LOGIC =================
+
+    window.openProductModal = (productId = null) => {
+      const form = document.getElementById('product-form');
+      form.reset();
+      document.getElementById('prod-id').value = '';
+
+      if (productId) {
+        const item = state.products.find(p => p.id === productId);
+        if (!item) return;
+        document.getElementById('product-modal-title').textContent = 'Edit Clothing Item';
+        document.getElementById('prod-id').value = item.id;
+        document.getElementById('prod-name').value = item.name || '';
+        document.getElementById('prod-sku').value = item.sku || '';
+        document.getElementById('prod-category').value = item.category || 'T-Shirts';
+        document.getElementById('prod-size').value = item.size || 'M';
+        document.getElementById('prod-color').value = item.color || '';
+        document.getElementById('prod-cost').value = item.costPrice ?? '';
+        document.getElementById('prod-price').value = item.sellingPrice ?? '';
+        document.getElementById('prod-qty').value = item.qty ?? 0;
+      } else {
+        document.getElementById('product-modal-title').textContent = 'Add Clothing Item';
+      }
+      openModal('product-modal');
+    };
+
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        name: document.getElementById('prod-name').value.trim(),
+        sku: document.getElementById('prod-sku').value.trim().toUpperCase(),
+        category: document.getElementById('prod-category').value,
+        size: document.getElementById('prod-size').value,
+        color: document.getElementById('prod-color').value.trim() || 'Standard',
+        costPrice: parseFloat(document.getElementById('prod-cost').value) || 0,
+        sellingPrice: parseFloat(document.getElementById('prod-price').value) || 0,
+        qty: parseInt(document.getElementById('prod-qty').value, 10) || 0,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        if (id) {
+          await updateDoc(getDocRef('products', id), payload);
+          showToast('Clothing item updated!');
+        } else {
+          payload.createdAt = new Date().toISOString();
+          await addDoc(getColRef('products'), payload);
+          showToast('New item added to stock!');
+        }
+        closeModal('product-modal');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to save item.', 'error');
+      }
+    });
+
+    window.deleteProduct = (id, name) => {
+      askConfirm('Delete Clothing Item', `Remove "${name}" from your inventory?`, async () => {
+        try {
+          await deleteDoc(getDocRef('products', id));
+          showToast('Item deleted from inventory.');
+        } catch (err) {
+          showToast('Error deleting item.', 'error');
+        }
+      });
+    };
+
+    window.renderInventory = () => {
+      const search = (document.getElementById('inventory-search').value || '').toLowerCase();
+      const catFilter = document.getElementById('inventory-category-filter').value;
+      const tbody = document.getElementById('inventory-table-body');
+
+      const filtered = state.products.filter(p => {
+        const matchesCat = catFilter === 'ALL' || p.category === catFilter;
+        const matchesQuery =
+          (p.name || '').toLowerCase().includes(search) ||
+          (p.sku || '').toLowerCase().includes(search) ||
+          (p.color || '').toLowerCase().includes(search);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-xs">No clothing items match your filter. Add stock to begin.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const qty = Number(p.qty || 0);
+        let stockBadge = `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">${qty} units</span>`;
+        if (qty === 0) {
+          stockBadge = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs">Out of Stock (0)</span>`;
+        } else if (qty < 5) {
+          stockBadge = `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs">Low Stock (${qty})</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-900">${escapeHtml(p.name)}</p>
+              <p class="text-xs text-slate-400 font-mono">${escapeHtml(p.sku)}</p>
+            </td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(p.category)}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold text-xs">${escapeHtml(p.size)}</span>
+              <span class="text-xs text-slate-500 ml-1.5">${escapeHtml(p.color || '')}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-900">${formatMoney(p.sellingPrice)}</p>
+              <p class="text-[11px] text-slate-400">Cost: ${formatMoney(p.costPrice)}</p>
+            </td>
+            <td class="py-3.5 px-4">${stockBadge}</td>
+            <td class="py-3.5 px-4 text-right space-x-1">
+              <button onclick="openProductModal('${p.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteProduct('${p.id}', '${escapeHtml(p.name)}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // ================= 3. ORDERS & POS LOGIC =================
+
+    window.toggleQuickCustomer = () => {
+      state.quickCustomerOpen = !state.quickCustomerOpen;
+      const selectWrap = document.getElementById('existing-customer-select-wrap');
+      const quickWrap = document.getElementById('quick-customer-fields');
+      const toggleBtn = document.getElementById('toggle-quick-customer');
+
+      if (state.quickCustomerOpen) {
+        selectWrap.classList.add('hidden');
+        quickWrap.classList.remove('hidden');
+        toggleBtn.textContent = 'Select Existing Customer';
+      } else {
+        selectWrap.classList.remove('hidden');
+        quickWrap.classList.add('hidden');
+        toggleBtn.textContent = '+ Quick New Customer';
+      }
+    };
+
+    window.openOrderModal = () => {
+      document.getElementById('order-form').reset();
+      state.quickCustomerOpen = false;
+      document.getElementById('existing-customer-select-wrap').classList.remove('hidden');
+      document.getElementById('quick-customer-fields').classList.add('hidden');
+      document.getElementById('toggle-quick-customer').textContent = '+ Quick New Customer';
+
+      // Populate Customer Dropdown
+      const custSelect = document.getElementById('order-customer-select');
+      custSelect.innerHTML = `<option value="">Walk-in Customer (No profile)</option>` +
+        state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.phone || 'No phone')})</option>`).join('');
+
+      // Reset Line Items
+      const container = document.getElementById('order-items-container');
+      container.innerHTML = '';
+      addOrderLineRow();
+      recalculateOrderTotal();
+      openModal('order-modal');
+    };
+
+    window.addOrderLineRow = () => {
+      const container = document.getElementById('order-items-container');
+      const row = document.createElement('div');
+      row.className = 'order-line-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200';
+
+      const productOptions = state.products.map(p => {
+        const stockNote = Number(p.qty) <= 0 ? ' [OUT OF STOCK]' : ` (${p.qty} left)`;
+        return `<option value="${p.id}" data-price="${p.sellingPrice}">${escapeHtml(p.name)} - ${p.size}${stockNote} — ${formatMoney(p.sellingPrice)}</option>`;
+      }).join('');
+
+      row.innerHTML = `
+        <div class="col-span-8">
+          <select onchange="recalculateOrderTotal()" class="line-product w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+            <option value="">-- Choose Clothing Item --</option>
+            ${productOptions}
+          </select>
+        </div>
+        <div class="col-span-3">
+          <input type="number" min="1" value="1" oninput="recalculateOrderTotal()" class="line-qty w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-center" />
+        </div>
+        <div class="col-span-1 text-right">
+          <button type="button" onclick="this.closest('.order-line-row').remove(); recalculateOrderTotal();" class="p-1.5 text-slate-400 hover:text-rose-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `;
+      container.appendChild(row);
+      lucide.createIcons();
+    };
+
+    window.recalculateOrderTotal = () => {
+      let subtotal = 0;
+      document.querySelectorAll('.order-line-row').forEach(row => {
+        const select = row.querySelector('.line-product');
+        const qty = parseInt(row.querySelector('.line-qty').value, 10) || 0;
+        const selectedOpt = select.options[select.selectedIndex];
+        const price = selectedOpt ? parseFloat(selectedOpt.dataset.price || 0) : 0;
+        subtotal += price * qty;
+      });
+      const discount = parseFloat(document.getElementById('order-discount').value) || 0;
+      const total = Math.max(0, subtotal - discount);
+      document.getElementById('order-grand-total').textContent = formatMoney(total);
+      return { subtotal, discount, total };
+    };
+
+    document.getElementById('order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+
+      // Gather Selected Items
+      const items = [];
+      let stockError = null;
+
+      document.querySelectorAll('.order-line-row').forEach(row => {
+        const prodId = row.querySelector('.line-product').value;
+        const qty = parseInt(row.querySelector('.line-qty').value, 10) || 0;
+        if (prodId && qty > 0) {
+          const prod = state.products.find(p => p.id === prodId);
+          if (prod) {
+            if (Number(prod.qty) < qty) {
+              stockError = `Insufficient stock for "${prod.name}" (${prod.qty} available).`;
+            }
+            items.push({
+              productId: prod.id,
+              name: prod.name,
+              sku: prod.sku,
+              size: prod.size,
+              price: Number(prod.sellingPrice),
+              qty
+            });
+          }
+        }
+      });
+
+      if (items.length === 0) {
+        showToast('Please select at least one clothing item.', 'error');
+        return;
+      }
+      if (stockError) {
+        showToast(stockError, 'error');
+        return;
+      }
+
+      try {
+        // Resolve Customer
+        let customerId = document.getElementById('order-customer-select').value;
+        let customerName = 'Walk-in Customer';
+
+        if (state.quickCustomerOpen) {
+          const qName = document.getElementById('quick-cust-name').value.trim();
+          const qPhone = document.getElementById('quick-cust-phone').value.trim();
+          if (!qName) {
+            showToast('Enter the new customer name.', 'error');
+            return;
+          }
+          const custDoc = await addDoc(getColRef('customers'), {
+            name: qName,
+            phone: qPhone,
+            email: '',
+            address: '',
+            notes: 'Added via POS Order',
+            createdAt: new Date().toISOString()
+          });
+          customerId = custDoc.id;
+          customerName = qName;
+        } else if (customerId) {
+          const existingCust = state.customers.find(c => c.id === customerId);
+          if (existingCust) customerName = existingCust.name;
+        }
+
+        const { subtotal, discount, total } = recalculateOrderTotal();
+        const status = document.getElementById('order-status').value;
+        const paymentStatus = document.getElementById('order-payment-status').value;
+        const paymentMethod = document.getElementById('order-payment-method').value;
+        const orderNumber = `EGL-${Math.floor(1000 + Math.random() * 9000)}`;
+        const nowIso = new Date().toISOString();
+
+        // 1. Save Order Document
+        const orderDoc = await addDoc(getColRef('orders'), {
+          orderNumber,
+          customerId: customerId || null,
+          customerName,
+          items,
+          subtotal,
+          discount,
+          total,
+          status,
+          paymentStatus,
+          paymentMethod,
+          createdAt: nowIso
+        });
+
+        // 2. Automatically Deduct Stock Quantities
+        for (const item of items) {
+          const prod = state.products.find(p => p.id === item.productId);
+          if (prod) {
+            const newQty = Math.max(0, Number(prod.qty) - item.qty);
+            await updateDoc(getDocRef('products', prod.id), { qty: newQty });
+          }
+        }
+
+        // 3. Automatically Log Income Transaction if Paid or Partial
+        if (paymentStatus === 'Paid' || paymentStatus === 'Partial') {
+          await addDoc(getColRef('finance'), {
+            type: 'income',
+            category: 'Clothing Sales',
+            amount: total,
+            method: paymentMethod,
+            status: paymentStatus,
+            note: `Order ${orderNumber} — ${customerName}`,
+            orderId: orderDoc.id,
+            date: nowIso.split('T')[0],
+            createdAt: nowIso
+          });
+        }
+
+        closeModal('order-modal');
+        showToast(`Order ${orderNumber} created & stock updated!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to complete order.', 'error');
+      }
+    });
+
+    window.updateOrderStatus = async (orderId, newStatus) => {
+      try {
+        await updateDoc(getDocRef('orders', orderId), { status: newStatus });
+        showToast(`Order marked as ${newStatus}`);
+      } catch (err) {
+        showToast('Could not update order status.', 'error');
+      }
+    };
+
+    window.markOrderPaid = async (orderId) => {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      try {
+        await updateDoc(getDocRef('orders', orderId), { paymentStatus: 'Paid' });
+        await addDoc(getColRef('finance'), {
+          type: 'income',
+          category: 'Clothing Sales',
+          amount: Number(order.total || 0),
+          method: order.paymentMethod || 'Cash',
+          status: 'Paid',
+          note: `Payment for Order ${order.orderNumber} — ${order.customerName}`,
+          orderId: order.id,
+          date: new Date().toISOString().split('T')[0],
+          createdAt: new Date().toISOString()
+        });
+        showToast('Payment recorded & added to Income!');
+      } catch (err) {
+        showToast('Error recording payment.', 'error');
+      }
+    };
+
+    window.deleteOrder = (orderId, orderNumber) => {
+      askConfirm('Delete Order', `Delete order ${orderNumber}? Note: Stock counts will remain as currently set.`, async () => {
+        try {
+          await deleteDoc(getDocRef('orders', orderId));
+          showToast('Order removed.');
+        } catch (err) {
+          showToast('Error deleting order.', 'error');
+        }
+      });
+    };
+
+    window.renderOrders = () => {
+      const search = (document.getElementById('order-search').value || '').toLowerCase();
+      const statusFilter = document.getElementById('order-status-filter').value;
+      const tbody = document.getElementById('orders-table-body');
+
+      const filtered = state.orders.filter(o => {
+        const matchesStatus = statusFilter === 'ALL' || o.status === statusFilter;
+        const matchesQuery =
+          (o.orderNumber || '').toLowerCase().includes(search) ||
+          (o.customerName || '').toLowerCase().includes(search);
+        return matchesStatus && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-xs">No orders found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => {
+        const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '—';
+        const itemsSummary = (o.items || []).map(i => `${i.qty}x ${escapeHtml(i.name)} (${i.size})`).join(', ');
+        const isPaid = o.paymentStatus === 'Paid';
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-900">${escapeHtml(o.orderNumber || o.id.slice(0, 6))}</p>
+              <p class="text-[11px] text-slate-400">${dateStr}</p>
+            </td>
+            <td class="py-3.5 px-4 font-medium text-slate-800">${escapeHtml(o.customerName || 'Walk-in')}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 max-w-xs truncate" title="${itemsSummary}">${itemsSummary || '—'}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-900">${formatMoney(o.total)}</td>
+            <td class="py-3.5 px-4">
+              ${isPaid
+                ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold text-xs">Paid (${escapeHtml(o.paymentMethod || 'Cash')})</span>`
+                : `<button onclick="markOrderPaid('${o.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-emerald-600 text-amber-800 hover:text-white font-semibold text-xs transition" title="Click to mark Paid">${escapeHtml(o.paymentStatus || 'Unpaid')} &bull; Mark Paid</button>`
+              }
+            </td>
+            <td class="py-3.5 px-4">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+                ${['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(st =>
+                  `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
+                ).join('')}
+              </select>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="deleteOrder('${o.id}', '${escapeHtml(o.orderNumber || '')}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // ================= 4. FINANCE (INCOME & EXPENSES) LOGIC =================
+
+    const incomeCategories = ['Clothing Sales', 'Wholesale Order', 'Custom Printing', 'Other Income'];
+    const expenseCategories = ['Fabric & Raw Materials', 'Stock Restock', 'Packaging & Labels', 'Delivery & Courier', 'Marketing & Ads', 'Shop Rent & Utilities', 'Salaries & Wages', 'Other Expense'];
+
+    window.openFinanceModal = (type = 'expense') => {
+      document.getElementById('finance-form').reset();
+      document.getElementById('fin-type').value = type;
+      document.getElementById('fin-date').value = new Date().toISOString().split('T')[0];
+
+      const title = document.getElementById('finance-modal-title');
+      const submitBtn = document.getElementById('fin-submit-btn');
+      const catSelect = document.getElementById('fin-category');
+
+      if (type === 'income') {
+        title.textContent = 'Record Income Entry';
+        submitBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold';
+        submitBtn.textContent = 'Save Income';
+        catSelect.innerHTML = incomeCategories.map(c => `<option value="${c}">${c}</option>`).join('');
+      } else {
+        title.textContent = 'Record Business Expense';
+        submitBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
+        submitBtn.textContent = 'Save Expense';
+        catSelect.innerHTML = expenseCategories.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
+      openModal('finance-modal');
+    };
+
+    document.getElementById('finance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+
+      const type = document.getElementById('fin-type').value;
+      const payload = {
+        type,
+        amount: parseFloat(document.getElementById('fin-amount').value) || 0,
+        date: document.getElementById('fin-date').value,
+        category: document.getElementById('fin-category').value,
+        method: document.getElementById('fin-method').value,
+        status: document.getElementById('fin-status').value,
+        note: document.getElementById('fin-note').value.trim(),
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        await addDoc(getColRef('finance'), payload);
+        closeModal('finance-modal');
+        showToast(type === 'income' ? 'Income recorded!' : 'Expense recorded!');
+      } catch (err) {
+        showToast('Failed to save transaction.', 'error');
+      }
+    });
+
+    window.deleteFinanceEntry = (id) => {
+      askConfirm('Delete Financial Record', 'Remove this income/expense transaction from the ledger?', async () => {
+        try {
+          await deleteDoc(getDocRef('finance', id));
+          showToast('Transaction removed.');
+        } catch (err) {
+          showToast('Error deleting transaction.', 'error');
+        }
+      });
+    };
+
+    window.renderFinance = () => {
+      const typeFilter = document.getElementById('finance-type-filter').value;
+      const search = (document.getElementById('finance-search').value || '').toLowerCase();
+
+      const totalInc = state.finance.filter(f => f.type === 'income').reduce((s, f) => s + Number(f.amount || 0), 0);
+      const totalExp = state.finance.filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount || 0), 0);
+
+      document.getElementById('fin-total-income').textContent = formatMoney(totalInc);
+      document.getElementById('fin-total-expense').textContent = formatMoney(totalExp);
+      document.getElementById('fin-net-balance').textContent = formatMoney(totalInc - totalExp);
+
+      const filtered = state.finance.filter(f => {
+        const matchesType = typeFilter === 'ALL' || f.type === typeFilter;
+        const matchesQuery =
+          (f.category || '').toLowerCase().includes(search) ||
+          (f.note || '').toLowerCase().includes(search);
+        return matchesType && matchesQuery;
+      });
+
+      const tbody = document.getElementById('finance-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-xs">No financial records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(f => {
+        const isInc = f.type === 'income';
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3.5 px-4 text-xs font-medium text-slate-600">${escapeHtml(f.date || '—')}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                ${isInc ? 'INCOME' : 'EXPENSE'}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-semibold text-slate-900">${escapeHtml(f.category || '')}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(f.note || '')}</p>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">
+              ${escapeHtml(f.method || 'Cash')} &bull; <span class="font-semibold">${escapeHtml(f.status || 'Paid')}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isInc ? '+' : '-'}${formatMoney(f.amount)}
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="deleteFinanceEntry('${f.id}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // ================= 5. CUSTOMERS (CRM) LOGIC =================
+
+    window.openCustomerModal = (custId = null) => {
+      document.getElementById('customer-form').reset();
+      document.getElementById('cust-id').value = '';
+
+      if (custId) {
+        const c = state.customers.find(x => x.id === custId);
+        if (!c) return;
+        document.getElementById('customer-modal-title').textContent = 'Edit Customer Details';
+        document.getElementById('cust-id').value = c.id;
+        document.getElementById('cust-name').value = c.name || '';
+        document.getElementById('cust-phone').value = c.phone || '';
+        document.getElementById('cust-email').value = c.email || '';
+        document.getElementById('cust-address').value = c.address || '';
+        document.getElementById('cust-notes').value = c.notes || '';
+      } else {
+        document.getElementById('customer-modal-title').textContent = 'Add New Customer';
+      }
+      openModal('customer-modal');
+    };
+
+    document.getElementById('customer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+
+      const id = document.getElementById('cust-id').value;
+      const payload = {
+        name: document.getElementById('cust-name').value.trim(),
+        phone: document.getElementById('cust-phone').value.trim(),
+        email: document.getElementById('cust-email').value.trim(),
+        address: document.getElementById('cust-address').value.trim(),
+        notes: document.getElementById('cust-notes').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        if (id) {
+          await updateDoc(getDocRef('customers', id), payload);
+          showToast('Customer profile updated!');
+        } else {
+          payload.createdAt = new Date().toISOString();
+          await addDoc(getColRef('customers'), payload);
+          showToast('Customer added!');
+        }
+        closeModal('customer-modal');
+      } catch (err) {
+        showToast('Failed to save customer.', 'error');
+      }
+    });
+
+    window.deleteCustomer = (id, name) => {
+      askConfirm('Delete Customer', `Delete profile for "${name}"?`, async () => {
+        try {
+          await deleteDoc(getDocRef('customers', id));
+          showToast('Customer deleted.');
+        } catch (err) {
+          showToast('Error deleting customer.', 'error');
+        }
+      });
+    };
+
+    window.renderCustomers = () => {
+      const search = (document.getElementById('customer-search').value || '').toLowerCase();
+      const grid = document.getElementById('customers-grid');
+
+      const filtered = state.customers.filter(c =>
+        (c.name || '').toLowerCase().includes(search) ||
+        (c.phone || '').toLowerCase().includes(search) ||
+        (c.email || '').toLowerCase().includes(search)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">No customers found. Add your first client!</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const custOrders = state.orders.filter(o => o.customerId === c.id);
+        const totalSpent = custOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+        return `
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center text-sm uppercase">
+                    ${escapeHtml((c.name || 'C').charAt(0))}
+                  </div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(c.name)}</h4>
+                    <p class="text-xs text-slate-500">${escapeHtml(c.phone || 'No phone')}</p>
+                  </div>
+                </div>
+                <div class="flex gap-1">
+                  <button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="deleteCustomer('${c.id}', '${escapeHtml(c.name)}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+
+              <div class="mt-4 space-y-1.5 text-xs text-slate-600">
+                ${c.email ? `<p class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i> ${escapeHtml(c.email)}</p>` : ''}
+                ${c.address ? `<p class="flex items-start gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i> <span>${escapeHtml(c.address)}</span></p>` : ''}
+                ${c.notes ? `<p class="text-[11px] bg-slate-50 p-2 rounded-lg text-slate-500 mt-2">Note: ${escapeHtml(c.notes)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium">${custOrders.length} Orders</span>
+              <span class="font-extrabold text-slate-900">Spent: ${formatMoney(totalSpent)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // ================= 6. ADMIN SETTINGS LOGIC =================
+
+    document.getElementById('add-admin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const email = document.getElementById('new-admin-email').value.trim().toLowerCase();
+      if (!email) return;
+
+      try {
+        await setDoc(getDocRef('admins', email), {
+          email,
+          role: 'Admin',
+          addedAt: new Date().toISOString()
+        });
+        document.getElementById('new-admin-email').value = '';
+        showToast(`Authorized ${email} as Admin!`);
+      } catch (err) {
+        showToast('Failed to add admin email.', 'error');
+      }
+    });
+
+    window.removeAdminEmail = (docId, email) => {
+      if (state.admins.length <= 1) {
+        showToast('You cannot remove the last remaining admin.', 'error');
+        return;
+      }
+      askConfirm('Revoke Admin Access', `Remove "${email}" from authorized EAGLE CO. admins?`, async () => {
+        try {
+          await deleteDoc(getDocRef('admins', docId));
+          showToast('Admin access revoked.');
+        } catch (err) {
+          showToast('Error removing admin.', 'error');
+        }
+      });
+    };
+
+    window.saveCurrencySetting = async () => {
+      if (!state.user) return;
+      const currency = document.getElementById('currency-selector').value;
+      try {
+        await setDoc(getDocRef('settings', 'general'), { currency }, { merge: true });
+        state.currency = currency;
+        refreshAllViews();
+        showToast('Currency updated!');
+      } catch (err) {
+        showToast('Failed to save currency.', 'error');
+      }
+    };
+
+    function renderAdminSettings() {
+      const list = document.getElementById('admin-emails-list');
+      if (state.admins.length === 0) {
+        list.innerHTML = `<div class="p-4 text-xs text-slate-400">No admin emails listed.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.admins.map(a => `
+        <div class="p-3.5 flex items-center justify-between bg-white hover:bg-slate-50">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center uppercase">
+              ${escapeHtml((a.email || 'A').charAt(0))}
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-slate-900">${escapeHtml(a.email)}</p>
+              <p class="text-[11px] text-slate-400">${escapeHtml(a.role || 'Admin')}</p>
+            </div>
+          </div>
+          <button onclick="removeAdminEmail('${a.id}', '${escapeHtml(a.email)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+            Remove
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // ================= UTILITIES =================
+
+    function getStatusBadge(status) {
+      const styles = {
+        Delivered: 'bg-emerald-50 text-emerald-700',
+        Shipped: 'bg-blue-50 text-blue-700',
+        Processing: 'bg-indigo-50 text-indigo-700',
+        Pending: 'bg-amber-50 text-amber-700',
+        Cancelled: 'bg-rose-50 text-rose-700'
+      };
+      const cls = styles[status] || 'bg-slate-100 text-slate-700';
+      return `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${cls}">${escapeHtml(status || 'Pending')}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Render initial Lucide icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
